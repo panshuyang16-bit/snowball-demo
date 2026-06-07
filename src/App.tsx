@@ -45,6 +45,32 @@ const STRATEGIES: Strategy[] = [
   'sliding-window',
   'spaced-queue',
 ];
+const STRATEGY_OPTIONS: Array<{
+  value: Strategy;
+  label: string;
+  description: string;
+}> = [
+  {
+    value: 'baseline',
+    label: '基础版',
+    description: '按顺序逐步复述，适合做原始对照。',
+  },
+  {
+    value: 'reverse-balance',
+    label: '反向平衡版',
+    description: '正向练完再反向带回，观察顺序影响。',
+  },
+  {
+    value: 'sliding-window',
+    label: '滑动窗口版',
+    description: '每轮只带最近几个词，降低一次性压力。',
+  },
+  {
+    value: 'spaced-queue',
+    label: '间隔队列版',
+    description: '按间隔重复出现，模拟分散复习节奏。',
+  },
+];
 
 function isStrategy(value: string | null): value is Strategy {
   return STRATEGIES.includes(value as Strategy);
@@ -133,6 +159,8 @@ function HomePage() {
     () => localStorage.getItem(ONBOARDING_KEY) !== 'true',
   );
   const retestCount = loadRetestItems().length;
+  const strategyHref = (value: Strategy) =>
+    catalog ? `/?level=${catalog.level}&strategy=${value}` : `/?strategy=${value}`;
 
   if (showOnboarding) {
     return (
@@ -167,6 +195,26 @@ function HomePage() {
           <b>去复测</b>
         </Link>
       )}
+
+      <section className="strategy-switcher" aria-label="版本切换">
+        <div className="section-heading">
+          <span className="eyebrow">版本切换</span>
+          <h2>选择今天要预览的训练版本</h2>
+        </div>
+        <div className="strategy-grid">
+          {STRATEGY_OPTIONS.map((item) => (
+            <Link
+              key={item.value}
+              to={strategyHref(item.value)}
+              className={`strategy-option${strategy === item.value ? ' active' : ''}`}
+              aria-current={strategy === item.value ? 'page' : undefined}
+            >
+              <strong>{item.label}</strong>
+              <small>{item.description}</small>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {!catalog && (
         <section className="group-list">

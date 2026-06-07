@@ -40,6 +40,33 @@ describe('App', () => {
     expect(screen.getByText('Unit 1 · 1/3')).toBeInTheDocument();
   });
 
+  it('shows strategy switcher links on the home page', () => {
+    localStorage.setItem('snowball-words:onboarding-seen', 'true');
+
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: /基础版/ })).toHaveAttribute(
+      'href',
+      '/?strategy=baseline',
+    );
+    expect(screen.getByRole('link', { name: /反向平衡版/ })).toHaveAttribute(
+      'href',
+      '/?strategy=reverse-balance',
+    );
+    expect(screen.getByRole('link', { name: /滑动窗口版/ })).toHaveAttribute(
+      'href',
+      '/?strategy=sliding-window',
+    );
+    expect(screen.getByRole('link', { name: /间隔队列版/ })).toHaveAttribute(
+      'href',
+      '/?strategy=spaced-queue',
+    );
+  });
+
   it('shows a retest entry when the browser has pending words', () => {
     localStorage.setItem('snowball-words:onboarding-seen', 'true');
     saveRetestItems([

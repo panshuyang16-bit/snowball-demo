@@ -1,0 +1,32 @@
+[
+  {
+    "bookId": "cet4-v1",
+    "name": "大学英语四级",
+    "shortName": "CET4",
+    "version": "v1",
+    "sourceFile": "CET4_T.json",
+    "enabled": true,
+    "totalItems": 2607,
+    "usableItems": 2607
+  },
+  {
+    "bookId": "cet6-v1",
+    "name": "大学英语六级",
+    "shortName": "CET6",
+    "version": "v1",
+    "sourceFile": "CET6_T.json",
+    "enabled": true,
+    "totalItems": 2345,
+    "usableItems": 2345
+  },
+  {
+    "bookId": "postgraduate-v1",
+    "name": "考研英语",
+    "shortName": "考研",
+    "version": "v1",
+    "sourceFile": "2025KaoYanHongBaoShu.json",
+    "enabled": true,
+    "totalItems": 6705,
+    "usableItems": 6704
+  }
+]

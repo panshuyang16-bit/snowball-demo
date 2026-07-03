@@ -1,0 +1,61 @@
+{
+  "cet4-v1": {
+    "bookId": "cet4-v1",
+    "sourceFile": "CET4_T.json",
+    "rawItemCount": 2607,
+    "usableItemCount": 2607,
+    "unusableItemCount": 0,
+    "missingUSPhoneticCount": 12,
+    "missingUKPhoneticCount": 11,
+    "needsReviewCount": 16,
+    "duplicateRawItemCount": 0,
+    "duplicateDifferentEntryCount": 0,
+    "undefinedIssueCount": 0,
+    "mixedLanguageIssueCount": 0,
+    "issueCounts": {
+      "phonetic-uk-equals-word": 11,
+      "phonetic-us-equals-word": 5
+    }
+  },
+  "cet6-v1": {
+    "bookId": "cet6-v1",
+    "sourceFile": "CET6_T.json",
+    "rawItemCount": 2345,
+    "usableItemCount": 2345,
+    "unusableItemCount": 0,
+    "missingUSPhoneticCount": 9,
+    "missingUKPhoneticCount": 7,
+    "needsReviewCount": 9,
+    "duplicateRawItemCount": 0,
+    "duplicateDifferentEntryCount": 0,
+    "undefinedIssueCount": 0,
+    "mixedLanguageIssueCount": 0,
+    "issueCounts": {
+      "phonetic-uk-equals-word": 7,
+      "phonetic-us-equals-word": 2
+    }
+  },
+  "postgraduate-v1": {
+    "bookId": "postgraduate-v1",
+    "sourceFile": "2025KaoYanHongBaoShu.json",
+    "rawItemCount": 6705,
+    "usableItemCount": 6704,
+    "unusableItemCount": 1,
+    "missingUSPhoneticCount": 37,
+    "missingUKPhoneticCount": 41,
+    "needsReviewCount": 50,
+    "duplicateRawItemCount": 0,
+    "duplicateDifferentEntryCount": 3,
+    "undefinedIssueCount": 2,
+    "mixedLanguageIssueCount": 1,
+    "issueCounts": {
+      "mixed-language-personified": 1,
+      "phonetic-us-equals-word": 37,
+      "phonetic-uk-equals-word": 41,
+      "translation-contains-invalid-token": 2,
+      "missing-chinese-translation": 1,
+      "translation-suspicious-phonetic": 1,
+      "duplicate-different-entry": 6
+    }
+  }
+}

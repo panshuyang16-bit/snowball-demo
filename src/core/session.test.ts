@@ -4,6 +4,8 @@ import {
   completeRecallRound,
   completeRecallWord,
   createTrainingSession,
+  getCompletionQuizReviewItems,
+  requeueRememberedQuizWord,
   skipCurrentWordAsKnown,
   submitCurrentWord,
   toggleRecallHint,
@@ -115,14 +117,79 @@ describe('training session', () => {
 
   it('adds a forgotten quiz word to retest and completes the quiz', () => {
     let session = finishTraining('baseline');
+    const firstQuizWordId = session.quizWordIds[0];
 
-    while (session.stage === 'quiz') {
-      session = answerCurrentQuiz(session, false);
+    session = answerCurrentQuiz(session, 'forgotten');
+    while (session.stage === 'quiz' && session.quizRound === 1) {
+      session = answerCurrentQuiz(session, 'remembered');
     }
 
+    expect(session.stage).toBe('quiz');
+    expect(session.quizRound).toBe(2);
+    expect(session.quizWordIds).toEqual([firstQuizWordId]);
+    expect(
+      session.wordStates.find((state) => state.wordId === firstQuizWordId)?.needsRetest,
+    ).toBe(false);
+
+    session = answerCurrentQuiz(session, 'later');
+
     expect(session.stage).toBe('complete');
-    expect(session.forgottenQuizWordIds).toHaveLength(10);
-    expect(session.wordStates.every((state) => state.needsRetest)).toBe(true);
+    expect(session.forgottenQuizWordIds).toContain(firstQuizWordId);
+    expect(
+      session.wordStates.find((state) => state.wordId === firstQuizWordId)?.needsRetest,
+    ).toBe(true);
+  });
+
+  it('allows a remembered quiz answer to be marked mistaken and retried', () => {
+    let session = finishTraining('baseline');
+    const firstQuizWordId = session.quizWordIds[0];
+
+    session = answerCurrentQuiz(session, 'remembered');
+    session = requeueRememberedQuizWord(session, firstQuizWordId);
+    while (session.stage === 'quiz' && session.quizRound === 1) {
+      session = answerCurrentQuiz(session, 'remembered');
+    }
+
+    expect(session.stage).toBe('quiz');
+    expect(session.quizRound).toBe(2);
+    expect(session.quizWordIds).toEqual([firstQuizWordId]);
+    expect(session.rememberedQuizWordIds).not.toContain(firstQuizWordId);
+    expect(session.quizSelfCorrectionCounts[firstQuizWordId]).toBe(1);
+    expect(session.quizRetryCounts[firstQuizWordId]).toBe(1);
+  });
+
+  it('tracks deferred and retry quiz outcomes separately', () => {
+    let session = finishTraining('baseline');
+    const firstQuizWordId = session.quizWordIds[0];
+    const secondQuizWordId = session.quizWordIds[1];
+
+    session = answerCurrentQuiz(session, 'forgotten');
+    session = answerCurrentQuiz(session, 'later');
+
+    expect(session.forgottenQuizWordIds).toContain(firstQuizWordId);
+    expect(session.quizRetryCounts[firstQuizWordId]).toBe(1);
+    expect(session.quizDeferredWordIds).toContain(secondQuizWordId);
+  });
+
+  it('orders completion quiz review items by final quiz pressure', () => {
+    const session = {
+      ...finishTraining('baseline'),
+      stage: 'complete' as const,
+      rememberedQuizWordIds: ['w2', 'w4'],
+      forgottenQuizWordIds: ['w1', 'w2', 'w3'],
+      quizDeferredWordIds: ['w1'],
+      quizRetryCounts: {
+        w1: 1,
+        w2: 1,
+      },
+    };
+
+    expect(getCompletionQuizReviewItems(session).slice(0, 4)).toEqual([
+      { wordId: 'w1', status: 'second-round-deferred' },
+      { wordId: 'w2', status: 'second-round-remembered' },
+      { wordId: 'w3', status: 'first-round-forgotten' },
+      { wordId: 'w4', status: 'first-round-remembered' },
+    ]);
   });
 
   it('does not add an intro skipped word to quiz or retest', () => {
@@ -134,6 +201,16 @@ describe('training session', () => {
       isKnownSkipped: true,
       needsRetest: false,
       retestReasons: [],
+    });
+  });
+
+  it('starts past words already stored in the snowball warehouse', () => {
+    const session = createTrainingSession('baseline', words, ['w1']);
+
+    expect(session.introCursor).toBe(1);
+    expect(session.wordStates[0]).toMatchObject({
+      isKnownSkipped: true,
+      needsRetest: false,
     });
   });
 });

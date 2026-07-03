@@ -1,0 +1,23 @@
+{
+  "bookId": "postgraduate-v1",
+  "sourceFile": "2025KaoYanHongBaoShu.json",
+  "rawItemCount": 6705,
+  "usableItemCount": 6704,
+  "unusableItemCount": 1,
+  "missingUSPhoneticCount": 37,
+  "missingUKPhoneticCount": 41,
+  "needsReviewCount": 50,
+  "duplicateRawItemCount": 0,
+  "duplicateDifferentEntryCount": 3,
+  "undefinedIssueCount": 2,
+  "mixedLanguageIssueCount": 1,
+  "issueCounts": {
+    "mixed-language-personified": 1,
+    "phonetic-us-equals-word": 37,
+    "phonetic-uk-equals-word": 41,
+    "translation-contains-invalid-token": 2,
+    "missing-chinese-translation": 1,
+    "translation-suspicious-phonetic": 1,
+    "duplicate-different-entry": 6
+  }
+}

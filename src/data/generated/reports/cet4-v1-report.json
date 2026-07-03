@@ -1,0 +1,18 @@
+{
+  "bookId": "cet4-v1",
+  "sourceFile": "CET4_T.json",
+  "rawItemCount": 2607,
+  "usableItemCount": 2607,
+  "unusableItemCount": 0,
+  "missingUSPhoneticCount": 12,
+  "missingUKPhoneticCount": 11,
+  "needsReviewCount": 16,
+  "duplicateRawItemCount": 0,
+  "duplicateDifferentEntryCount": 0,
+  "undefinedIssueCount": 0,
+  "mixedLanguageIssueCount": 0,
+  "issueCounts": {
+    "phonetic-uk-equals-word": 11,
+    "phonetic-us-equals-word": 5
+  }
+}

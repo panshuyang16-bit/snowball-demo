@@ -1,0 +1,18 @@
+{
+  "bookId": "cet6-v1",
+  "sourceFile": "CET6_T.json",
+  "rawItemCount": 2345,
+  "usableItemCount": 2345,
+  "unusableItemCount": 0,
+  "missingUSPhoneticCount": 9,
+  "missingUKPhoneticCount": 7,
+  "needsReviewCount": 9,
+  "duplicateRawItemCount": 0,
+  "duplicateDifferentEntryCount": 0,
+  "undefinedIssueCount": 0,
+  "mixedLanguageIssueCount": 0,
+  "issueCounts": {
+    "phonetic-uk-equals-word": 7,
+    "phonetic-us-equals-word": 2
+  }
+}

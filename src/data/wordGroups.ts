@@ -631,6 +631,42 @@ export const ieltsWordGroups: WordGroup[] = [
       word('unit-3-a', 'apprenticeship', '学徒期；学徒制'),
     ],
   },
+  {
+    id: 'unit-4-a',
+    unit: 'IELTS 4',
+    title: '科技与媒体',
+    description: '10 个雅思常见词 · 约 6–10 分钟',
+    words: [
+      word('unit-4-a', 'automation', '自动化'),
+      word('unit-4-a', 'algorithm', '算法'),
+      word('unit-4-a', 'innovation', '创新'),
+      word('unit-4-a', 'privacy', '隐私'),
+      word('unit-4-a', 'surveillance', '监控；监督'),
+      word('unit-4-a', 'digital', '数字的'),
+      word('unit-4-a', 'platform', '平台'),
+      word('unit-4-a', 'bias', '偏见；偏差'),
+      word('unit-4-a', 'reliable', '可靠的'),
+      word('unit-4-a', 'accessible', '可获得的；易接近的'),
+    ],
+  },
+  {
+    id: 'unit-5-a',
+    unit: 'IELTS 5',
+    title: '健康与生活方式',
+    description: '10 个雅思常见词 · 约 6–10 分钟',
+    words: [
+      word('unit-5-a', 'nutrition', '营养'),
+      word('unit-5-a', 'prevention', '预防'),
+      word('unit-5-a', 'diagnosis', '诊断'),
+      word('unit-5-a', 'treatment', '治疗；处理'),
+      word('unit-5-a', 'wellbeing', '健康；幸福'),
+      word('unit-5-a', 'sedentary', '久坐的'),
+      word('unit-5-a', 'obesity', '肥胖'),
+      word('unit-5-a', 'immune', '免疫的'),
+      word('unit-5-a', 'chronic', '慢性的；长期的'),
+      word('unit-5-a', 'therapy', '疗法；治疗'),
+    ],
+  },
 ];
 
 export const vocabularyCatalogs: VocabularyCatalog[] = [

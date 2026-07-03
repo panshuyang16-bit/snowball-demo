@@ -12,6 +12,17 @@ import {
 import type { Strategy, TrainingWordState, VocabularyWord } from './types';
 
 export type SessionStage = 'introduce' | 'focus-extra' | 'recall' | 'quiz' | 'complete';
+export type QuizAnswer = 'remembered' | 'forgotten' | 'later';
+export type CompletionQuizReviewStatus =
+  | 'second-round-deferred'
+  | 'second-round-remembered'
+  | 'first-round-forgotten'
+  | 'first-round-remembered';
+
+export interface CompletionQuizReviewItem {
+  wordId: string;
+  status: CompletionQuizReviewStatus;
+}
 
 export interface TrainingSession {
   strategy: Strategy;
@@ -29,8 +40,13 @@ export interface TrainingSession {
   completedRounds: RecallRound[];
   quizWordIds: string[];
   quizCursor: number;
+  quizRound: number;
+  retryQuizWordIds: string[];
   rememberedQuizWordIds: string[];
   forgottenQuizWordIds: string[];
+  quizDeferredWordIds: string[];
+  quizRetryCounts: Record<string, number>;
+  quizSelfCorrectionCounts: Record<string, number>;
   hintedWordIds: string[];
   openHintWordId?: string;
   spacedMissedRecallCounts: Record<string, number>;
@@ -91,6 +107,8 @@ function enterQuiz(session: TrainingSession): TrainingSession {
     currentRecallWordId: undefined,
     quizWordIds,
     quizCursor: 0,
+    quizRound: 1,
+    retryQuizWordIds: [],
     openHintWordId: undefined,
   };
 }
@@ -124,11 +142,20 @@ function enterNextRecallOrQuiz(session: TrainingSession): TrainingSession {
 }
 
 function advanceAfterIntroduction(session: TrainingSession): TrainingSession {
-  if (session.introCursor < session.words.length) {
-    return { ...session, stage: 'introduce' };
+  let introCursor = session.introCursor;
+  while (
+    introCursor < session.words.length &&
+    session.wordStates.find((state) => state.wordId === session.words[introCursor]?.id)
+      ?.isKnownSkipped
+  ) {
+    introCursor += 1;
   }
 
-  return enterNextRecallOrQuiz(session);
+  if (introCursor < session.words.length) {
+    return { ...session, introCursor, stage: 'introduce' };
+  }
+
+  return enterNextRecallOrQuiz({ ...session, introCursor });
 }
 
 function acceptCurrentWord(session: TrainingSession): TrainingSession {
@@ -154,11 +181,21 @@ function acceptCurrentWord(session: TrainingSession): TrainingSession {
 export function createTrainingSession(
   strategy: Strategy,
   words: VocabularyWord[],
+  knownSkippedWordIds: string[] = [],
 ): TrainingSession {
-  return {
+  const knownSkipped = new Set(knownSkippedWordIds);
+  const wordStates = createWordStates(words.map((word) => word.id)).map((state) =>
+    knownSkipped.has(state.wordId)
+      ? {
+          ...state,
+          isKnownSkipped: true,
+        }
+      : state,
+  );
+  return advanceAfterIntroduction({
     strategy,
     words,
-    wordStates: createWordStates(words.map((word) => word.id)),
+    wordStates,
     stage: words.length === 0 ? 'quiz' : 'introduce',
     introCursor: 0,
     activeWordIds: [],
@@ -171,17 +208,57 @@ export function createTrainingSession(
     completedRounds: [],
     quizWordIds: [],
     quizCursor: 0,
+    quizRound: 1,
+    retryQuizWordIds: [],
     rememberedQuizWordIds: [],
     forgottenQuizWordIds: [],
+    quizDeferredWordIds: [],
+    quizRetryCounts: {},
+    quizSelfCorrectionCounts: {},
     hintedWordIds: [],
     openHintWordId: undefined,
     spacedMissedRecallCounts: {},
     recoveryRounds: [],
-  };
+  });
 }
 
 export function submitCurrentWord(session: TrainingSession): TrainingSession {
   return acceptCurrentWord(session);
+}
+
+const completionQuizReviewPriority: Record<CompletionQuizReviewStatus, number> = {
+  'second-round-deferred': 0,
+  'second-round-remembered': 1,
+  'first-round-forgotten': 2,
+  'first-round-remembered': 3,
+};
+
+export function getCompletionQuizReviewItems(
+  session: TrainingSession,
+): CompletionQuizReviewItem[] {
+  const deferred = new Set(session.quizDeferredWordIds);
+  const remembered = new Set(session.rememberedQuizWordIds);
+  const forgotten = new Set(session.forgottenQuizWordIds);
+
+  return getEligibleQuizWordIds(session.wordStates)
+    .map((wordId) => {
+      let status: CompletionQuizReviewStatus = 'first-round-remembered';
+
+      if (deferred.has(wordId)) {
+        status = 'second-round-deferred';
+      } else if ((session.quizRetryCounts[wordId] ?? 0) > 0 && remembered.has(wordId)) {
+        status = 'second-round-remembered';
+      } else if (forgotten.has(wordId)) {
+        status = 'first-round-forgotten';
+      }
+
+      return { wordId, status };
+    })
+    .sort(
+      (first, second) =>
+        completionQuizReviewPriority[first.status] -
+        completionQuizReviewPriority[second.status],
+    );
 }
 
 export function skipCurrentWordAsKnown(session: TrainingSession): TrainingSession {
@@ -378,30 +455,117 @@ export function jumpToRecallWord(
   };
 }
 
+function uniqueAppend(items: string[], item: string): string[] {
+  return items.includes(item) ? items : [...items, item];
+}
+
+function incrementCount(counts: Record<string, number>, wordId: string): Record<string, number> {
+  return {
+    ...counts,
+    [wordId]: (counts[wordId] ?? 0) + 1,
+  };
+}
+
+function advanceQuiz(
+  session: TrainingSession,
+  nextFields: Partial<TrainingSession>,
+): TrainingSession {
+  const quizCursor = session.quizCursor + 1;
+  const nextRetryWordIds = nextFields.retryQuizWordIds ?? session.retryQuizWordIds;
+
+  if (quizCursor < session.quizWordIds.length) {
+    return {
+      ...session,
+      ...nextFields,
+      quizCursor,
+      stage: 'quiz',
+    };
+  }
+
+  if (nextRetryWordIds.length > 0) {
+    return {
+      ...session,
+      ...nextFields,
+      stage: 'quiz',
+      quizRound: session.quizRound + 1,
+      quizWordIds: shuffle(nextRetryWordIds),
+      quizCursor: 0,
+      retryQuizWordIds: [],
+    };
+  }
+
+  return {
+    ...session,
+    ...nextFields,
+    stage: 'complete',
+    quizCursor,
+    retryQuizWordIds: [],
+  };
+}
+
 export function answerCurrentQuiz(
   session: TrainingSession,
-  remembered: boolean,
+  answer: QuizAnswer | boolean,
 ): TrainingSession {
   const wordId = session.quizWordIds[session.quizCursor];
   if (!wordId) {
     return { ...session, stage: 'complete' };
   }
 
-  const quizCursor = session.quizCursor + 1;
-  const isComplete = quizCursor >= session.quizWordIds.length;
+  const normalizedAnswer: QuizAnswer =
+    typeof answer === 'boolean' ? (answer ? 'remembered' : 'forgotten') : answer;
+
+  if (normalizedAnswer === 'remembered') {
+    return advanceQuiz(session, {
+      rememberedQuizWordIds: uniqueAppend(session.rememberedQuizWordIds, wordId),
+    });
+  }
+
+  if (normalizedAnswer === 'later') {
+    return advanceQuiz(session, {
+      wordStates: addQuizForgotten(session.wordStates, wordId),
+      forgottenQuizWordIds: uniqueAppend(session.forgottenQuizWordIds, wordId),
+      quizDeferredWordIds: uniqueAppend(session.quizDeferredWordIds, wordId),
+    });
+  }
+
+  return advanceQuiz(session, {
+    forgottenQuizWordIds: uniqueAppend(session.forgottenQuizWordIds, wordId),
+    retryQuizWordIds: uniqueAppend(session.retryQuizWordIds, wordId),
+    quizRetryCounts: incrementCount(session.quizRetryCounts, wordId),
+  });
+}
+
+export function requeueRememberedQuizWord(
+  session: TrainingSession,
+  wordId: string,
+): TrainingSession {
+  const rememberedQuizWordIds = session.rememberedQuizWordIds.filter(
+    (candidate) => candidate !== wordId,
+  );
+  const forgottenQuizWordIds = uniqueAppend(session.forgottenQuizWordIds, wordId);
+
+  if (session.stage === 'complete') {
+    return {
+      ...session,
+      stage: 'quiz',
+      quizRound: session.quizRound + 1,
+      quizWordIds: [wordId],
+      quizCursor: 0,
+      retryQuizWordIds: [],
+      rememberedQuizWordIds,
+      forgottenQuizWordIds,
+      quizRetryCounts: incrementCount(session.quizRetryCounts, wordId),
+      quizSelfCorrectionCounts: incrementCount(session.quizSelfCorrectionCounts, wordId),
+    };
+  }
 
   return {
     ...session,
-    stage: isComplete ? 'complete' : 'quiz',
-    quizCursor,
-    wordStates: remembered
-      ? session.wordStates
-      : addQuizForgotten(session.wordStates, wordId),
-    rememberedQuizWordIds: remembered
-      ? [...session.rememberedQuizWordIds, wordId]
-      : session.rememberedQuizWordIds,
-    forgottenQuizWordIds: remembered
-      ? session.forgottenQuizWordIds
-      : [...session.forgottenQuizWordIds, wordId],
+    retryQuizWordIds: uniqueAppend(session.retryQuizWordIds, wordId),
+    rememberedQuizWordIds,
+    forgottenQuizWordIds,
+    quizRetryCounts: incrementCount(session.quizRetryCounts, wordId),
+    quizSelfCorrectionCounts: incrementCount(session.quizSelfCorrectionCounts, wordId),
   };
 }

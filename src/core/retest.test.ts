@@ -31,13 +31,18 @@ describe('retest storage', () => {
     });
 
     expect(loadRetestItems()).toEqual([
-      {
+      expect.objectContaining({
         wordId: 'w1',
         english: 'essential',
         chinese: '必要的',
         sourceGroupId: 'unit-1-a',
         reasons: ['quiz-forgotten'],
-      },
+        stageIndex: 0,
+        risk: 'forgotten',
+        lapseCount: 0,
+        retryCount: 0,
+        selfCorrectionCount: 0,
+      }),
     ]);
   });
 
@@ -53,6 +58,45 @@ describe('retest storage', () => {
     ]);
 
     removeRetestItem('w2');
+
+    expect(loadRetestItems()).toEqual([]);
+  });
+
+  it('keeps review records for the same global word isolated by membership id', () => {
+    mergeRetestItem({
+      wordId: 'cet4-v1:word-cancel',
+      english: 'cancel',
+      chinese: '取消',
+      sourceGroupId: 'cet4-v1:0:5',
+      reasons: ['quiz-forgotten'],
+    });
+    mergeRetestItem({
+      wordId: 'cet6-v1:word-cancel',
+      english: 'cancel',
+      chinese: '取消，删去',
+      sourceGroupId: 'cet6-v1:0:5',
+      reasons: ['quiz-forgotten'],
+    });
+
+    expect(loadRetestItems().map((item) => item.wordId)).toEqual([
+      'cet4-v1:word-cancel',
+      'cet6-v1:word-cancel',
+    ]);
+  });
+
+  it('does not blindly migrate legacy retest entries without membership ids', () => {
+    localStorage.setItem(
+      'snowball-words:retest-items',
+      JSON.stringify([
+        {
+          wordId: 'word-cancel',
+          english: 'cancel',
+          chinese: '取消',
+          sourceGroupId: 'legacy',
+          reasons: ['quiz-forgotten'],
+        },
+      ]),
+    );
 
     expect(loadRetestItems()).toEqual([]);
   });
